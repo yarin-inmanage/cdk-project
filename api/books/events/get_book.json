@@ -1,0 +1,7 @@
+{
+  "_lambda_id": "BookFunction",
+  "httpMethod": "GET",
+  "path": "/api/website/1.0/book",
+  "headers": { "Content-Type": "application/json" },
+  "pathParameters": { "id": "1" }
+}
