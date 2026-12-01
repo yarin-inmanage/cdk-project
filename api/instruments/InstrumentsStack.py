@@ -27,7 +27,7 @@ class InstrumentsStack(NestedStack):
 
         instrument_lambda = create_lambda_function(
             scope=self,
-            id="InstrumentsFunction",
+            id="InstrumentFunction",
             function_name=f"Instruments-{stage}",
             handler="lambdas.Instruments.handler",
             code_path="api/instruments",

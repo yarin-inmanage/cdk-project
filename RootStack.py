@@ -4,6 +4,7 @@ from aws_cdk import Stack, BundlingOptions, aws_lambda as _lambda
 from constructs import Construct
 
 from api.books.BooksStack import BooksStack
+from api.instruments.InstrumentsStack import InstrumentsStack
 from infrastructure.ApiStack import ApiGatewayConstruct
 from infrastructure.SharedLayerBundling import LocalLayerBundler, compute_layer_hash
 
@@ -44,6 +45,14 @@ class RootStack(Stack):
         BooksStack(
             self,
             "MyBooksStack",
+            api_construct=self.api_construct,
+            shared_layer=shared_layer,
+            stage=stage
+        )
+
+        InstrumentsStack(
+            self,
+            "MyInstrumentsStack",
             api_construct=self.api_construct,
             shared_layer=shared_layer,
             stage=stage

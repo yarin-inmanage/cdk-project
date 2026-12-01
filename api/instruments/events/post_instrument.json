@@ -1,0 +1,14 @@
+{
+  "_lambda_id": "InstrumentFunction",
+  "httpMethod": "POST",
+  "path": "/api/website/1.0/instrument",
+  "headers": { "Content-Type": "application/json" },
+    "body": {
+        "name": "Guitar",
+        "category_id": 1,
+        "brand_id": 1,
+        "model": "Stratocaster",
+        "price": 1200.00,
+        "quantity": 10
+    }
+}

@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from typing import Optional
-from datetime import datetime
 
 
 @dataclass
@@ -12,7 +11,7 @@ class Instrument:
     price: float
     quantity: int
     id: Optional[int] = None
-    last_update: Optional[datetime] = None
+    last_update: Optional[int] = None
 
     @classmethod
     def from_row(cls, row: dict) -> "Instrument":
@@ -38,7 +37,5 @@ class Instrument:
             "model": self.model,
             "price": self.price,
             "quantity": self.quantity,
-            "last_update": (
-                self.last_update.isoformat() if self.last_update else None
-            ),
+            "last_update": self.last_update,
         }

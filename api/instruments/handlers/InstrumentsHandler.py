@@ -1,10 +1,11 @@
+from entities.Instrument import Instrument
 from shared.handlers.BaseCRUDHandler import BaseCRUDHandler
+from shared.handlers.BaseCRUDHandler import BadRequestError
 from shared.utils.HttpStatus import HttpStatus
 from shared.utils.Response import Response
 
 
 class InstrumentsHandler(BaseCRUDHandler):
-    """Read-only example handler: GET /instrument (list) and GET /instrument/{id} (single)."""
 
     def read(self, event: dict):
         """GET -- return all instruments, or one instrument when the URL contains an id."""
@@ -21,6 +22,32 @@ class InstrumentsHandler(BaseCRUDHandler):
 
     # The base class raises NotImplementedError (-> 500) for unimplemented methods,
     # so we answer 405 explicitly for everything this example does not support.
-    def create(self, event: dict): return Response.error("Method not allowed", HttpStatus.METHOD_NOT_ALLOWED)
+    def create(self, event: dict):
+        """Create an instrument from a JSON-object or API Gateway JSON-string body."""
+        raw_body = event.get("body")
+        if isinstance(raw_body, dict):
+            body = raw_body
+        elif isinstance(raw_body, str):
+            body = self.get_json_body(event)
+        else:
+            raise BadRequestError("Body must be a JSON object")
+
+        required_fields = ("name", "category_id", "brand_id", "model", "price", "quantity")
+        missing_fields = [field for field in required_fields if field not in body]
+        if missing_fields:
+            raise BadRequestError(f"Missing required fields: {', '.join(missing_fields)}")
+
+        instrument = Instrument(
+            name=body["name"],
+            category_id=body["category_id"],
+            brand_id=body["brand_id"],
+            model=body["model"],
+            price=body["price"],
+            quantity=body["quantity"],
+        )
+        instrument_id = self.manager.create_instrument(instrument)
+        instrument.id = instrument_id
+        return Response.success(instrument.id)
+
     def update(self, event: dict): return Response.error("Method not allowed", HttpStatus.METHOD_NOT_ALLOWED)
     def delete(self, event: dict): return Response.error("Method not allowed", HttpStatus.METHOD_NOT_ALLOWED)
