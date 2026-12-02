@@ -43,9 +43,13 @@ class InstrumentsHandler(BaseCRUDHandler):
             price=body["price"],
             quantity=body["quantity"],
         )
+
         instrument_id = self.manager.create_instrument(instrument)
-        instrument.id = instrument_id
-        return Response.success(instrument.id)
+
+        if instrument_id is None:
+            return Response.error(f"Instrument could not be created", HttpStatus.INTERNAL_SERVER_ERROR)
+
+        return Response.success(instrument_id)
 
     def update(self, event: dict):
         """Update an instrument from a JSON-object or API Gateway JSON-string body."""
