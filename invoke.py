@@ -1,6 +1,7 @@
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,7 +25,7 @@ AWS_REGION = "us-eastern-1"
 # reach the MySQL instance running on the host.
 # _DB_HOST_OVERRIDE = "host.docker.internal"
 # _DB_HOST_OVERRIDE = "salatlab.inmanage.com"
-_DB_HOST_OVERRIDE=os.environ["DB_HOST"]
+_DB_HOST_OVERRIDE = os.environ.get("DB_HOST", "host.docker.internal")
 
 class EventsNavigator:
     def __init__(self, base_dir):
@@ -584,6 +585,8 @@ class EventsNavigator:
     def invoke_lambda(self, event_file, event_name):
         """Run SAM local invoke: animated spinner with live logs, then show response body."""
         lambda_id = self._get_lambda_id(event_file)
+        if not isinstance(lambda_id, str) or not re.fullmatch(r"[A-Za-z0-9]+", lambda_id):
+            raise ValueError("Lambda ID must contain only letters and numbers")
         template_path = self._find_lambda_template(lambda_id)
         resolved_id = self._resolve_logical_id(lambda_id)
 
@@ -710,6 +713,74 @@ class EventsNavigator:
                     print(f"  \033[90m{line}\033[0m")
                 input("\n  Press Enter to continue...")
                 break
+
+    def invoke_event_payload(self, project, event):
+        """Invoke an in-memory event payload through SAM local and return its output."""
+        self.current_project = project
+        event_file = None
+        generated_template = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=".json", prefix="local-ui-event-",
+                delete=False, encoding="utf-8",
+            ) as event_temp:
+                json.dump(event, event_temp, indent=2)
+                event_file = event_temp.name
+
+            lambda_id = self._get_lambda_id(event_file)
+            if not isinstance(lambda_id, str) or not re.fullmatch(r"[A-Za-z0-9]+", lambda_id):
+                raise ValueError("Lambda ID must contain only letters and numbers")
+            template_path = self._find_lambda_template(lambda_id)
+            resolved_id = self._resolve_logical_id(lambda_id)
+            extra_env = {
+                "DB_HOST": _DB_HOST_OVERRIDE,
+                "DB_PORT": os.environ.get("DB_PORT", "3306"),
+                "DB_USER": os.environ.get("DB_USER", ""),
+                "DB_PASSWORD": os.environ.get("DB_PASSWORD", ""),
+                "DB_DATABASE": os.environ.get("DB_NAME", ""),
+            }
+
+            code_path = self._find_lambda_code_path(template_path, resolved_id)
+            shared_path = self._find_local_shared_path()
+            if code_path and shared_path:
+                merged_dir = self._ensure_merged_dir(code_path, shared_path)
+                generated_template = self._build_local_template(
+                    template_path, merged_dir, extra_env=extra_env
+                )
+            else:
+                generated_template = template_path
+
+            command = [
+                "sam", "local", "invoke", resolved_id,
+                "-t", generated_template.replace(os.sep, "/"),
+                "-e", event_file,
+                "--profile", AWS_PROFILE,
+            ]
+            overrides = self._resolve_parameter_overrides(template_path)
+            if overrides:
+                command.extend(["--parameter-overrides", " ".join(overrides)])
+
+            result = subprocess.run(
+                command,
+                cwd=os.path.dirname(os.path.abspath(__file__)),
+                capture_output=True,
+                text=True,
+                timeout=180,
+                shell=os.name == "nt",
+            )
+            return {
+                "lambda_id": lambda_id,
+                "returncode": result.returncode,
+                "stdout": result.stdout,
+                "stderr": result.stderr,
+            }
+        finally:
+            for path in (event_file, generated_template):
+                if path and path != locals().get("template_path"):
+                    try:
+                        os.unlink(path)
+                    except OSError:
+                        pass
 
     def _write_response_file(self, event_file: str, raw: str) -> str | None:
         """Write the Lambda response to a .output.json file if the event requests it.

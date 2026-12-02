@@ -84,6 +84,15 @@ cdk deploy      # deploy
 
 Sample events are in `api/books/events/` (`get_books.json`, `get_book.json`). `invoke.py` is an interactive runner that invokes the Lambda locally through SAM using those events. It needs Docker and SAM CLI.
 
+To edit, save, duplicate, delete, and run API Gateway event JSON in a browser, start the local event editor:
+
+```bash
+cdk synth
+python ui/local_ui.py
+```
+
+Open `http://127.0.0.1:8765`. The editor runs `sam local invoke` against the project's local Lambda code; it does not call a deployed API. Docker and the AWS SAM CLI are required. The browser keeps the last ten run results in its local storage. Events using `POST`, `PUT`, `PATCH`, or `DELETE` ask for confirmation because they may change local database data. Set the database values in `.env` before running events that need MySQL.
+
 ## Things to know
 
 - `.env` uses `DB_NAME`, but `Database.py` reads `DB_DATABASE`. `invoke.py` maps one to the other for local runs. In a deployed Lambda the variable must be named `DB_DATABASE`.
