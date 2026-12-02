@@ -19,7 +19,7 @@ API_DIR = ROOT / "api"
 HTML_FILE = Path(__file__).resolve().parent / "local_ui.html"
 PORT = 8765
 MAX_REQUEST_SIZE = 2 * 1024 * 1024
-EVENT_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.json$")
+EVENT_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.()-]*\.json$")
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
 
@@ -122,6 +122,9 @@ class LocalUIHandler(BaseHTTPRequestHandler):
                 data = json.loads(path.read_text(encoding="utf-8-sig"))
             except FileNotFoundError:
                 self._json(404, {"error": "Event does not exist"})
+                return
+            except ValueError as error:
+                self._json(400, {"error": str(error)})
                 return
             except json.JSONDecodeError:
                 self._json(422, {"error": "Saved event contains invalid JSON"})

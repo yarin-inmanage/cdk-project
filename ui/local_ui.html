@@ -56,11 +56,27 @@
     .title-field { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
     .title-field input { max-width: 390px; font-weight: 600; }
     .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .editor-card, .result-card, .history-card { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; overflow: hidden; }
+    .editor-card, .request-card, .result-card, .history-card { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; overflow: hidden; }
+    .editor-card { max-height: 60vh; display: flex; flex-direction: column; }
     .card-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid var(--line); }
     .hint { color: var(--muted); font-size: 12px; }
+    .request-content { height: 38vh; min-height: 180px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: grid; align-content: start; gap: 18px; padding: 16px; }
+    .request-line { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
+    .request-line select, .request-line input, .parameter-table input { background: #0e1520; }
+    .parameter-section { display: grid; gap: 8px; }
+    .parameter-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .parameter-table-scroll { max-height: 180px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+    .parameter-table { width: 100%; border-collapse: collapse; }
+    .parameter-table th { position: sticky; top: 0; z-index: 1; padding: 8px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 600; text-align: left; }
+    .parameter-table td { padding: 4px; border-top: 1px solid var(--line); }
+    .parameter-table td:first-child { padding-left: 0; }
+    .parameter-table td:last-child { padding-right: 0; width: 1%; }
+    .parameter-table input { padding: 8px 9px; }
+    .parameter-remove { padding: 6px 9px; }
+    .parameter-empty { color: var(--muted); font-size: 12px; padding: 8px 0; }
     textarea {
-      display: block; width: 100%; min-height: 290px; resize: vertical; outline: none; border: 0;
+      display: block; width: 100%; height: 42vh; min-height: 180px; max-height: 50vh; flex: 1 1 auto;
+      overflow: auto; overscroll-behavior: contain; resize: vertical; outline: none; border: 0;
       padding: 16px; background: #0e1520; color: #d3e2f5; font: 13px/1.6 "Cascadia Code", Consolas, monospace;
       tab-size: 2;
     }
@@ -83,6 +99,10 @@
       .toolbar { align-items: flex-start; flex-direction: column; }
       .title-field { width: 100%; }
       .title-field input { max-width: none; }
+    }
+    @media (max-width: 520px) {
+      .request-line { grid-template-columns: 1fr; }
+      .parameter-table th:first-child, .parameter-table td:first-child { width: 42%; }
     }
   </style>
 </head>
@@ -115,8 +135,46 @@
         </div>
       </div>
       <div class="hint">Edit the API Gateway Lambda event JSON. Runs execute with AWS SAM in Docker against your local code.</div>
+      <section class="request-card" aria-label="API request builder">
+        <div class="card-head"><span class="label">Request</span><span class="hint">API Gateway event</span></div>
+        <div class="request-content">
+          <div class="request-line">
+            <label class="sr-only" for="http-method">HTTP method</label>
+            <select id="http-method" aria-label="HTTP method">
+              <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option>
+              <option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
+            </select>
+            <label class="sr-only" for="request-path">Request path</label>
+            <input id="request-path" autocomplete="off" spellcheck="false" placeholder="/path/to/resource" aria-label="Request path">
+          </div>
+          <div class="parameter-section">
+            <div class="parameter-heading">
+              <span class="label">Path parameters</span>
+              <button type="button" data-add-parameter="pathParameters">+ Add</button>
+            </div>
+            <div class="parameter-table-scroll">
+              <table class="parameter-table" aria-label="Path parameters">
+                <thead><tr><th scope="col">Key</th><th scope="col">Value</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody id="path-parameters"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="parameter-section">
+            <div class="parameter-heading">
+              <span class="label">Query string parameters</span>
+              <button type="button" data-add-parameter="queryStringParameters">+ Add</button>
+            </div>
+            <div class="parameter-table-scroll">
+              <table class="parameter-table" aria-label="Query string parameters">
+                <thead><tr><th scope="col">Key</th><th scope="col">Value</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody id="query-parameters"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="editor-card">
-        <div class="card-head"><span class="label">Event payload</span><span class="hint">JSON</span></div>
+        <div class="card-head"><span class="label">Event JSON</span><span class="hint">Body, headers, and advanced fields</span></div>
         <label class="sr-only" for="payload">Event JSON payload</label>
         <textarea id="payload" spellcheck="false" autocapitalize="off"></textarea>
         <div id="validation" class="validation" aria-live="polite"></div>
@@ -139,6 +197,10 @@
     const validationEl = document.querySelector("#validation");
     const outputEl = document.querySelector("#output");
     const statusEl = document.querySelector("#run-status");
+    const methodEl = document.querySelector("#http-method");
+    const pathEl = document.querySelector("#request-path");
+    const pathParametersEl = document.querySelector("#path-parameters");
+    const queryParametersEl = document.querySelector("#query-parameters");
     let activeName = "";
 
     async function api(url, options = {}) {
@@ -163,6 +225,138 @@
       }
     }
 
+    function parameterObject(value) {
+      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    }
+
+    function renderParameterRows(container, values) {
+      container.replaceChildren();
+      const entries = Object.entries(parameterObject(values));
+      if (!entries.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 3;
+        cell.className = "parameter-empty";
+        cell.textContent = "No parameters added.";
+        row.append(cell);
+        container.append(row);
+        return;
+      }
+
+      for (const [key, value] of entries) {
+        const row = document.createElement("tr");
+        for (const [field, fieldValue] of [["key", key], ["value", value ?? ""]]) {
+          const cell = document.createElement("td");
+          const input = document.createElement("input");
+          input.dataset.parameterField = field;
+          input.value = String(fieldValue);
+          input.setAttribute("aria-label", field === "key" ? "Parameter key" : "Parameter value");
+          cell.append(input);
+          row.append(cell);
+        }
+        const actionCell = document.createElement("td");
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "parameter-remove danger";
+        removeButton.textContent = "×";
+        removeButton.setAttribute("aria-label", `Remove parameter ${key}`);
+        removeButton.onclick = () => {
+          row.remove();
+          syncBuilderToPayload();
+          if (!container.querySelector("tr")) renderParameterRows(container, {});
+        };
+        actionCell.append(removeButton);
+        row.append(actionCell);
+        container.append(row);
+      }
+    }
+
+    function renderRequestBuilder(event) {
+      const method = String(event.httpMethod || "GET").toUpperCase();
+      if (![...methodEl.options].some(option => option.value === method)) {
+        methodEl.add(new Option(method, method));
+      }
+      methodEl.value = method;
+      pathEl.value = event.path || "";
+      renderParameterRows(pathParametersEl, event.pathParameters);
+      renderParameterRows(queryParametersEl, event.queryStringParameters);
+    }
+
+    function readParameterRows(container) {
+      const result = Object.create(null);
+      for (const row of container.querySelectorAll("tr")) {
+        const key = row.querySelector('[data-parameter-field="key"]')?.value.trim();
+        const value = row.querySelector('[data-parameter-field="value"]')?.value ?? "";
+        if (key) result[key] = value;
+      }
+      return result;
+    }
+
+    function syncBuilderToPayload() {
+      let event;
+      try {
+        event = JSON.parse(payloadEl.value);
+        if (!event || Array.isArray(event) || typeof event !== "object") {
+          throw new Error("Event must be a JSON object.");
+        }
+      } catch (error) {
+        validationEl.textContent = error.message;
+        return;
+      }
+
+      event.httpMethod = methodEl.value;
+      event.path = pathEl.value;
+      const pathParameters = readParameterRows(pathParametersEl);
+      const queryParameters = readParameterRows(queryParametersEl);
+      if (Object.keys(pathParameters).length) event.pathParameters = pathParameters;
+      else delete event.pathParameters;
+      if (Object.keys(queryParameters).length) event.queryStringParameters = queryParameters;
+      else delete event.queryStringParameters;
+      payloadEl.value = JSON.stringify(event, null, 2);
+      validationEl.textContent = "";
+    }
+
+    function addParameterRow(container) {
+      if (!container.querySelector("[data-parameter-field]")) container.replaceChildren();
+      const row = document.createElement("tr");
+      for (const field of ["key", "value"]) {
+        const cell = document.createElement("td");
+        const input = document.createElement("input");
+        input.dataset.parameterField = field;
+        input.setAttribute("aria-label", field === "key" ? "Parameter key" : "Parameter value");
+        cell.append(input);
+        row.append(cell);
+      }
+      const actionCell = document.createElement("td");
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "parameter-remove danger";
+      removeButton.textContent = "×";
+      removeButton.setAttribute("aria-label", "Remove parameter");
+      removeButton.onclick = () => {
+        row.remove();
+        syncBuilderToPayload();
+        if (!container.querySelector("tr")) renderParameterRows(container, {});
+      };
+      actionCell.append(removeButton);
+      row.append(actionCell);
+      container.append(row);
+      row.querySelector("input").focus();
+    }
+
+    document.querySelectorAll("[data-add-parameter]").forEach(button => {
+      button.onclick = () => addParameterRow(button.dataset.addParameter === "pathParameters" ? pathParametersEl : queryParametersEl);
+    });
+    document.querySelector(".request-content").addEventListener("input", syncBuilderToPayload);
+    document.querySelector(".request-content").addEventListener("change", syncBuilderToPayload);
+    payloadEl.addEventListener("change", () => {
+      try {
+        renderRequestBuilder(currentEvent());
+      } catch (error) {
+        validationEl.textContent = error.message;
+      }
+    });
+
     async function loadEvents(selectName = "") {
       const project = projectSelect.value;
       const { events } = await api(`/api/events?project=${encodeURIComponent(project)}`);
@@ -183,6 +377,7 @@
       activeName = name;
       filenameEl.value = name;
       payloadEl.value = JSON.stringify(event, null, 2);
+      renderRequestBuilder(event);
       validationEl.textContent = "";
       await loadEvents();
     }
@@ -253,6 +448,7 @@
         path: "/api/website/1.0/book",
         headers: { "Content-Type": "application/json" }
       }, null, 2);
+      renderRequestBuilder(JSON.parse(payloadEl.value));
       validationEl.textContent = "";
       await loadEvents();
       filenameEl.focus();
