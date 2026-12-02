@@ -20,8 +20,6 @@ class InstrumentsHandler(BaseCRUDHandler):
             return Response.error(f"Instrument {instrument_id} not found", HttpStatus.NOT_FOUND)
         return Response.success(instrument.to_dict())
 
-    # The base class raises NotImplementedError (-> 500) for unimplemented methods,
-    # so we answer 405 explicitly for everything this example does not support.
     def create(self, event: dict):
         """Create an instrument from a JSON-object or API Gateway JSON-string body."""
         raw_body = event.get("body")
@@ -49,5 +47,48 @@ class InstrumentsHandler(BaseCRUDHandler):
         instrument.id = instrument_id
         return Response.success(instrument.id)
 
-    def update(self, event: dict): return Response.error("Method not allowed", HttpStatus.METHOD_NOT_ALLOWED)
-    def delete(self, event: dict): return Response.error("Method not allowed", HttpStatus.METHOD_NOT_ALLOWED)
+    def update(self, event: dict):
+        """Update an instrument from a JSON-object or API Gateway JSON-string body."""
+        raw_body = event.get("body")
+        if isinstance(raw_body, dict):
+            body = raw_body
+        elif isinstance(raw_body, str):
+            body = self.get_json_body(event)
+        else:
+            raise BadRequestError("Body must be a JSON object")
+
+        instrument_id = self.get_path_id(event)
+        if instrument_id is None:
+            raise BadRequestError(f"Missing required fields: {', id'}")
+
+        old_instrument = self.manager.get_instrument(instrument_id)
+        if old_instrument is None:
+            return Response.error(f"Instrument {instrument_id} not found", HttpStatus.NOT_FOUND)
+
+        instrument = Instrument(
+            name=body["name"] if "name" in body else old_instrument.name,
+            category_id=body["category_id"] if "category_id" in body else old_instrument.category_id,
+            brand_id=body["brand_id"] if "brand_id" in body else old_instrument.brand_id,
+            model=body["model"] if "model" in body else old_instrument.model,
+            price=body["price"] if "price" in body else old_instrument.price,
+            quantity=body["quantity"] if "quantity" in body else old_instrument.quantity,
+            id=instrument_id,
+        )
+        instrument = self.manager.update_instrument(instrument)
+
+        if instrument is None:
+            return Response.error(f"Instrument {instrument_id} not found", HttpStatus.NOT_FOUND)
+
+        return Response.success(instrument_id)
+
+    def delete(self, event: dict):
+        """Delete an instrument by id."""
+        # get_path_id raises BadRequestError (-> 400) if the id is not an integer
+        instrument_id = self.get_path_id(event)
+
+        if instrument_id is None:
+            raise BadRequestError(f"Missing required fields: {', id'}")
+        instrument = self.manager.delete_instrument(instrument_id)
+        if instrument is None:
+            return Response.error(f"Instrument {instrument_id} not found", HttpStatus.NOT_FOUND)
+        return Response.success(instrument_id)

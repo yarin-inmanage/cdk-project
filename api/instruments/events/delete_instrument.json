@@ -1,0 +1,7 @@
+{
+  "_lambda_id": "InstrumentFunction",
+  "httpMethod": "DELETE",
+  "path": "/api/website/1.0/instrument",
+  "headers": { "Content-Type": "application/json" },
+  "pathParameters": { "id": "1" }
+}

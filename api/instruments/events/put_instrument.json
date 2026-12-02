@@ -1,0 +1,10 @@
+{
+  "_lambda_id": "InstrumentFunction",
+  "httpMethod": "PUT",
+  "path": "/api/website/1.0/instrument",
+  "headers": { "Content-Type": "application/json" },
+  "pathParameters": { "id": "2" },
+    "body": {
+        "name": "Drum"
+    }
+}

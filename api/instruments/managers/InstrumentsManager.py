@@ -43,3 +43,36 @@ class InstrumentsManager:
             instrument.last_update,
         )
         return self.db.execute(query, params)
+
+    def update_instrument(self, instrument: Instrument) -> Optional[Instrument]:
+        """Updates an existing instrument; returns the updated instrument, or None if it does not exist."""
+        if not self.get_instrument(instrument.id):
+            return
+
+        instrument.last_update = int(time.time())
+        query = (
+            f"UPDATE {self.table_name} "
+            "SET name=%s, category_id=%s, brand_id=%s, model=%s, price=%s, quantity=%s, last_update=%s "
+            "WHERE id=%s"
+        )
+        params = (
+            instrument.name,
+            instrument.category_id,
+            instrument.brand_id,
+            instrument.model,
+            instrument.price,
+            instrument.quantity,
+            instrument.last_update,
+            instrument.id,
+        )
+
+        return self.db.execute(query, params)
+
+    def delete_instrument(self, instrument_id: int) -> None:
+        """Deletes the instrument with the given id; returns None if it does not exist."""
+        if not self.get_instrument(instrument_id):
+            return None
+
+        query = f"DELETE FROM {self.table_name} WHERE id=%s"
+        params = (instrument_id,)
+        return self.db.execute(query, params)
