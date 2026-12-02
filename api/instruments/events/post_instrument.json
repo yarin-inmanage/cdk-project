@@ -6,7 +6,7 @@
     "body": {
         "name": "Guitar",
         "category_id": 1,
-        "brand_id": 1,
+        "brand_id": 2,
         "model": "Stratocaster",
         "price": 1200.00,
         "quantity": 10

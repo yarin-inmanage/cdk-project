@@ -1,0 +1,9 @@
+{
+  "_lambda_id": "InstrumentFunction",
+  "httpMethod": "GET",
+  "path": "/api/website/1.0/instrument",
+  "headers": { "Content-Type": "application/json" },
+  "queryStringParameters": {
+    "name": "Acoustic Guitar"
+  }
+}

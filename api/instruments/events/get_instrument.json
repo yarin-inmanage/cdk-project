@@ -3,5 +3,7 @@
   "httpMethod": "GET",
   "path": "/api/website/1.0/instrument",
   "headers": { "Content-Type": "application/json" },
-  "pathParameters": { "id": "1" }
+  "queryStringParameters": {
+    "category_id": "1"
+  }
 }

@@ -4,21 +4,30 @@ from shared.handlers.BaseCRUDHandler import BadRequestError
 from shared.utils.HttpStatus import HttpStatus
 from shared.utils.Response import Response
 
-
 class InstrumentsHandler(BaseCRUDHandler):
 
     def read(self, event: dict):
-        """GET -- return all instruments, or one instrument when the URL contains an id."""
-        # get_path_id raises BadRequestError (-> 400) if the id is not an integer
+        """GET instruments, optionally filtered by query-string fields."""
         instrument_id = self.get_path_id(event)
+        if instrument_id is not None:
+            instrument = self.manager.get_instrument(instrument_id)
+            if instrument is None:
+                return Response.error(f"Instrument {instrument_id} not found", HttpStatus.NOT_FOUND)
+            return Response.success(instrument.to_dict())
 
-        if instrument_id is None:
-            instruments = self.manager.get_instruments()
-            return Response.success([b.to_dict() for b in instruments])
-        instrument = self.manager.get_instrument(instrument_id)
-        if instrument is None:
-            return Response.error(f"Instrument {instrument_id} not found", HttpStatus.NOT_FOUND)
-        return Response.success(instrument.to_dict())
+        filters = event.get("queryStringParameters") or {}
+        if not isinstance(filters, dict):
+            raise BadRequestError("Query parameters must be an object")
+
+        allowed_filters = {"id", "name", "category_id", "brand_id", "model", "price", "quantity"}
+        unsupported_filters = set(filters) - allowed_filters
+        if unsupported_filters:
+            raise BadRequestError(
+                f"Unsupported filters: {', '.join(sorted(unsupported_filters))}"
+            )
+
+        instruments = self.manager.get_instruments(filters)
+        return Response.success([instrument.to_dict() for instrument in instruments])
 
     def create(self, event: dict):
         """Create an instrument from a JSON-object or API Gateway JSON-string body."""

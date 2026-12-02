@@ -12,18 +12,39 @@ class InstrumentsManager:
         self.db = db
         self.table_name = "tb_instruments"
 
-    def get_instruments(self) -> list[Instrument]:
-        """Returns all instruments; an empty list when the table is empty."""
+    def get_instruments(self, filters: Optional[dict] = None) -> list[Instrument]:
+        """Returns instruments matching the supplied field filters."""
+        allowed_filters = {
+            "id",
+            "name",
+            "category_id",
+            "brand_id",
+            "model",
+            "price",
+            "quantity",
+        }
+        filters = filters or {}
+        conditions = []
+        values = []
+        for key, value in filters.items():
+            if key not in allowed_filters:
+                raise ValueError(f"Unsupported instrument filter: {key}")
+            if value is not None:
+                conditions.append(f"{key} = %s")
+                values.append(value)
+
         query = f"SELECT * FROM {self.table_name}"
-        rows = self.db.fetch_all(query)
+        if conditions:
+            query += f" WHERE {' AND '.join(conditions)}"
+        rows = self.db.fetch_all(query, tuple(values))
         return [Instrument.from_row(row) for row in rows]
 
     def get_instrument(self, instrument_id: int) -> Optional[Instrument]:
         """Returns the instrument with the given id, or None if it does not exist."""
         query = f"SELECT * FROM {self.table_name} WHERE id=%s"
-        params = (instrument_id,)
-        row = self.db.fetch_one(query, params)
+        row = self.db.fetch_one(query, (instrument_id,))
         return Instrument.from_row(row) if row else None
+
 
     def create_instrument(self, instrument: Instrument) -> int:
         """Creates a new instrument and returns its id."""
@@ -65,7 +86,6 @@ class InstrumentsManager:
             instrument.last_update,
             instrument.id,
         )
-
         return self.db.execute(query, params)
 
     def delete_instrument(self, instrument_id: int) -> None:

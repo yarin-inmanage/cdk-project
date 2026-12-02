@@ -1,6 +1,7 @@
 import json
 import logging
 from typing import Optional
+from enum import Enum
 
 from shared.utils.HttpStatus import HttpStatus
 from shared.utils.Response import Response
@@ -14,6 +15,11 @@ logger = logging.getLogger(__name__)
 class BadRequestError(Exception):
     """The client sent something invalid -> HTTP 400."""
 
+class HttpMethod(Enum):
+    GET = "GET"
+    POST = "POST"
+    PUT = "PUT"
+    DELETE = "DELETE"
 
 class BaseCRUDHandler:
     def __init__(self, manager):
@@ -33,14 +39,22 @@ class BaseCRUDHandler:
     def _dispatch(self, event: dict) -> dict:
         http_method = event.get("httpMethod")
 
-        if http_method == "GET":
-            return self.read(event)
-        elif http_method == "POST":
-            return self.create(event)
-        elif http_method == "PUT":
-            return self.update(event)
-        elif http_method == "DELETE":
-            return self.delete(event)
+        # Map HTTP methods to handler methods
+        handlers = {
+            HttpMethod.GET: self.read,
+            HttpMethod.POST: self.create,
+            HttpMethod.PUT: self.update,
+            HttpMethod.DELETE: self.delete,
+        }
+
+        try:
+            method = HttpMethod(http_method)
+            handler = handlers.get(method)
+            if handler:
+                return handler(event)
+        except ValueError:
+            pass
+
         return Response.error("Method not allowed", HttpStatus.METHOD_NOT_ALLOWED)
 
     # ---- shared helpers for subclasses ----

@@ -28,7 +28,7 @@ class InstrumentsStack(NestedStack):
         instrument_lambda = create_lambda_function(
             scope=self,
             id="InstrumentFunction",
-            function_name=f"Instruments-{stage}",
+            function_name=f"instruments-{stage}",
             handler="lambdas.Instruments.handler",
             code_path="api/instruments",
             shared_layer=shared_layer,
@@ -45,5 +45,10 @@ class InstrumentsStack(NestedStack):
                 resource = api_construct.get_platform_version_resource(platform, version)
                 for route_name, (http_method, route_function) in routes.items():
                     instrument_resource = add_route(self, resource, route_name, route_function, http_method=http_method)
-                    # GET /instrument/{id} -- a child route needs its own add_route call to get a Lambda permission
-                    add_route(self, instrument_resource, "{id}", route_function, http_method=http_method)
+                    # Collection GET filters use query parameters; this child route handles item operations.
+                    add_route(
+                        self,
+                        instrument_resource,
+                        "{id}",
+                        route_function,
+                    )
