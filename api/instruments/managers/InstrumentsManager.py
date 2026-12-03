@@ -6,7 +6,7 @@ from entities.Instrument import Instrument
 
 
 class InstrumentsManager:
-    """Business logic and data access for instruments (read-only example)."""
+    """Business logic and data access for instruments."""
 
     def __init__(self, db: Database):
         self.db = db
@@ -44,6 +44,11 @@ class InstrumentsManager:
         query = f"SELECT * FROM {self.table_name} WHERE id=%s"
         row = self.db.fetch_one(query, (instrument_id,))
         return Instrument.from_row(row) if row else None
+
+    def instrument_brand_exists(self, brand_id: int) -> bool:
+        """Returns whether the instrument brand with the given id exists."""
+        query = "SELECT id FROM tb_instrument_brands WHERE id=%s"
+        return self.db.fetch_one(query, (brand_id,)) is not None
 
 
     def create_instrument(self, instrument: Instrument) -> int:

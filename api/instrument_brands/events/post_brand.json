@@ -1,0 +1,13 @@
+{
+  "_lambda_id": "InstrumentBrandFunction",
+  "httpMethod": "POST",
+  "path": "/api/website/1.0/instrument_brands",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "name": "yamaha",
+    "country": "Japan",
+    "website_url": "https://www.guitar.com"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "_lambda_id": "InstrumentBrandFunction",
+  "path": "/api/website/1.0/instrument_brands",
+  "headers": { "Content-Type": "application/json" },
+  "httpMethod": "GET"
+}

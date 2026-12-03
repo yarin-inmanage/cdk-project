@@ -1,0 +1,10 @@
+{
+  "_lambda_id": "InstrumentBrandFunction",
+  "httpMethod": "PUT",
+  "path": "/api/website/1.0/instrument_brands",
+  "headers": { "Content-Type": "application/json" },
+  "pathParameters": { "id": "1" },
+    "body": {
+        "website_url": "http://www.yamha.com"
+    }
+}

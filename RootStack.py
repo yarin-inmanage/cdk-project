@@ -5,6 +5,8 @@ from constructs import Construct
 
 from api.books.BooksStack import BooksStack
 from api.instruments.InstrumentsStack import InstrumentsStack
+from api.instrument_brands.InstrumentBrandsStack import InstrumentBrandsStack
+
 from infrastructure.ApiStack import ApiGatewayConstruct
 from infrastructure.SharedLayerBundling import LocalLayerBundler, compute_layer_hash
 
@@ -53,6 +55,14 @@ class RootStack(Stack):
         InstrumentsStack(
             self,
             "MyInstrumentsStack",
+            api_construct=self.api_construct,
+            shared_layer=shared_layer,
+            stage=stage
+        )
+
+        InstrumentBrandsStack(
+            self,
+            "MyInstrumentBrandsStack",
             api_construct=self.api_construct,
             shared_layer=shared_layer,
             stage=stage
