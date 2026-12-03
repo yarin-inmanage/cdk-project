@@ -51,18 +51,21 @@
     }
     .event-item.active { color: #ddecff; background: #1b2b42; }
     .empty { color: var(--muted); font-size: 13px; padding: 10px; line-height: 1.5; }
-    .workspace { min-width: 0; display: flex; flex-direction: column; padding: 20px 24px; gap: 14px; overflow: auto; }
+    .workspace { min-width: 0; display: flex; flex-direction: column; padding: 24px 30px; gap: 20px; overflow: auto; }
     .toolbar { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
     .title-field { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
     .title-field input { max-width: 390px; font-weight: 600; }
     .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .editor-card, .request-card, .result-card, .history-card { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; overflow: hidden; }
-    .editor-card { max-height: 60vh; display: flex; flex-direction: column; }
+    .request-card { display: flex; flex-direction: column; }
+    .request-card [hidden] { display: none; }
     .card-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid var(--line); }
     .hint { color: var(--muted); font-size: 12px; }
-    .request-content { height: 38vh; min-height: 180px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: grid; align-content: start; gap: 18px; padding: 16px; }
+    .request-content { min-height: 320px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: grid; align-content: start; gap: 22px; padding: 22px; }
     .request-line { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
     .request-line select, .request-line input, .parameter-table input { background: #0e1520; }
+    .request-body { display: grid; gap: 8px; }
+    .request-body textarea { width: 100%; height: 140px; min-height: 100px; max-height: 300px; resize: vertical; border: 1px solid var(--line); border-radius: 6px; }
     .parameter-section { display: grid; gap: 8px; }
     .parameter-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .parameter-table-scroll { max-height: 180px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
@@ -74,13 +77,17 @@
     .parameter-table input { padding: 8px 9px; }
     .parameter-remove { padding: 6px 9px; }
     .parameter-empty { color: var(--muted); font-size: 12px; padding: 8px 0; }
+    .payload-panel { display: flex; flex-direction: column; min-height: 380px; }
     textarea {
-      display: block; width: 100%; height: 42vh; min-height: 180px; max-height: 50vh; flex: 1 1 auto;
+      display: block; width: 100%; height: 48vh; min-height: 320px; max-height: 65vh; flex: 1 1 auto;
       overflow: auto; overscroll-behavior: contain; resize: vertical; outline: none; border: 0;
       padding: 16px; background: #0e1520; color: #d3e2f5; font: 13px/1.6 "Cascadia Code", Consolas, monospace;
       tab-size: 2;
     }
     .validation { min-height: 22px; color: #ff9b9b; font-size: 12px; padding: 4px 14px 9px; }
+    .request-tabs { display: flex; gap: 6px; align-items: center; }
+    .request-tab { padding: 6px 11px; color: var(--muted); background: transparent; border-color: transparent; }
+    .request-tab[aria-selected="true"] { color: #ddecff; background: #1b2b42; border-color: #34445c; }
     .result-content { max-height: 260px; overflow: auto; padding: 13px 15px; background: #0e1520; }
     pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #c7d4e5; font: 12px/1.55 "Cascadia Code", Consolas, monospace; }
     .run-status { color: var(--muted); font-size: 12px; }
@@ -95,13 +102,17 @@
       main { height: auto; min-height: calc(100vh - 68px); grid-template-columns: 1fr; }
       aside { border-right: 0; border-bottom: 1px solid var(--line); }
       .event-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-      .workspace { padding: 16px; }
+      .workspace { padding: 20px 16px; gap: 16px; }
       .toolbar { align-items: flex-start; flex-direction: column; }
       .title-field { width: 100%; }
       .title-field input { max-width: none; }
     }
     @media (max-width: 520px) {
       .request-line { grid-template-columns: 1fr; }
+      .request-content { padding: 16px; min-height: 280px; }
+      .request-body textarea { min-height: 100px; }
+      .payload-panel { min-height: 320px; }
+      textarea { min-height: 260px; }
       .parameter-table th:first-child, .parameter-table td:first-child { width: 42%; }
     }
   </style>
@@ -136,8 +147,14 @@
       </div>
       <div class="hint">Edit the API Gateway Lambda event JSON. Runs execute with AWS SAM in Docker against your local code.</div>
       <section class="request-card" aria-label="API request builder">
-        <div class="card-head"><span class="label">Request</span><span class="hint">API Gateway event</span></div>
-        <div class="request-content">
+        <div class="card-head">
+          <div class="request-tabs" role="tablist" aria-label="Request editor">
+            <button type="button" class="request-tab" id="tables-tab" role="tab" aria-selected="true" aria-controls="tables-panel">Tables</button>
+            <button type="button" class="request-tab" id="json-tab" role="tab" aria-selected="false" aria-controls="json-panel" tabindex="-1">JSON</button>
+          </div>
+          <span class="hint">Choose how to edit the same request</span>
+        </div>
+        <div class="request-content" id="tables-panel" role="tabpanel" aria-labelledby="tables-tab">
           <div class="request-line">
             <label class="sr-only" for="http-method">HTTP method</label>
             <select id="http-method" aria-label="HTTP method">
@@ -146,6 +163,10 @@
             </select>
             <label class="sr-only" for="request-path">Request path</label>
             <input id="request-path" autocomplete="off" spellcheck="false" placeholder="/path/to/resource" aria-label="Request path">
+          </div>
+          <div class="request-body">
+            <label class="label" for="request-body">Body</label>
+            <textarea id="request-body" spellcheck="false" placeholder="Request body"></textarea>
           </div>
           <div class="parameter-section">
             <div class="parameter-heading">
@@ -172,12 +193,12 @@
             </div>
           </div>
         </div>
-      </section>
-      <section class="editor-card">
-        <div class="card-head"><span class="label">Event JSON</span><span class="hint">Body, headers, and advanced fields</span></div>
-        <label class="sr-only" for="payload">Event JSON payload</label>
-        <textarea id="payload" spellcheck="false" autocapitalize="off"></textarea>
-        <div id="validation" class="validation" aria-live="polite"></div>
+        <div class="payload-panel" id="json-panel" role="tabpanel" aria-labelledby="json-tab" hidden>
+          <div class="card-head"><span class="label">Full event payload</span><span class="hint">Body, headers, and advanced fields</span></div>
+          <label class="sr-only" for="payload">Event JSON payload</label>
+          <textarea id="payload" spellcheck="false" autocapitalize="off"></textarea>
+          <div id="validation" class="validation" aria-live="polite"></div>
+        </div>
       </section>
       <section class="result-card">
         <div class="card-head"><span class="label">Execution output</span><span id="run-status" class="run-status">Ready when you are</span></div>
@@ -199,9 +220,45 @@
     const statusEl = document.querySelector("#run-status");
     const methodEl = document.querySelector("#http-method");
     const pathEl = document.querySelector("#request-path");
+    const bodyEl = document.querySelector("#request-body");
     const pathParametersEl = document.querySelector("#path-parameters");
     const queryParametersEl = document.querySelector("#query-parameters");
+    const tablesTab = document.querySelector("#tables-tab");
+    const jsonTab = document.querySelector("#json-tab");
+    const tablesPanel = document.querySelector("#tables-panel");
+    const jsonPanel = document.querySelector("#json-panel");
     let activeName = "";
+    let bodyEdited = false;
+
+    function selectRequestTab(tab) {
+      const showTables = tab === tablesTab;
+      tablesTab.setAttribute("aria-selected", String(showTables));
+      tablesTab.tabIndex = showTables ? 0 : -1;
+      jsonTab.setAttribute("aria-selected", String(!showTables));
+      jsonTab.tabIndex = showTables ? -1 : 0;
+      tablesPanel.hidden = !showTables;
+      jsonPanel.hidden = showTables;
+      if (showTables) {
+        try {
+          renderRequestBuilder(currentEvent());
+        } catch (error) {
+          validationEl.textContent = error.message;
+        }
+      }
+    }
+
+    tablesTab.onclick = () => selectRequestTab(tablesTab);
+    jsonTab.onclick = () => selectRequestTab(jsonTab);
+    for (const tab of [tablesTab, jsonTab]) {
+      tab.onkeydown = event => {
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          const nextTab = tab === tablesTab ? jsonTab : tablesTab;
+          selectRequestTab(nextTab);
+          nextTab.focus();
+        }
+      };
+    }
 
     async function api(url, options = {}) {
       const response = await fetch(url, {
@@ -278,6 +335,10 @@
       }
       methodEl.value = method;
       pathEl.value = event.path || "";
+      bodyEl.value = typeof event.body === "string"
+        ? event.body
+        : event.body == null ? "" : JSON.stringify(event.body, null, 2);
+      bodyEdited = false;
       renderParameterRows(pathParametersEl, event.pathParameters);
       renderParameterRows(queryParametersEl, event.queryStringParameters);
     }
@@ -306,6 +367,7 @@
 
       event.httpMethod = methodEl.value;
       event.path = pathEl.value;
+      if (bodyEdited) event.body = bodyEl.value;
       const pathParameters = readParameterRows(pathParametersEl);
       const queryParameters = readParameterRows(queryParametersEl);
       if (Object.keys(pathParameters).length) event.pathParameters = pathParameters;
@@ -347,8 +409,12 @@
     document.querySelectorAll("[data-add-parameter]").forEach(button => {
       button.onclick = () => addParameterRow(button.dataset.addParameter === "pathParameters" ? pathParametersEl : queryParametersEl);
     });
-    document.querySelector(".request-content").addEventListener("input", syncBuilderToPayload);
-    document.querySelector(".request-content").addEventListener("change", syncBuilderToPayload);
+    tablesPanel.addEventListener("input", syncBuilderToPayload);
+    tablesPanel.addEventListener("change", syncBuilderToPayload);
+    bodyEl.addEventListener("input", () => {
+      bodyEdited = true;
+      syncBuilderToPayload();
+    });
     payloadEl.addEventListener("change", () => {
       try {
         renderRequestBuilder(currentEvent());
