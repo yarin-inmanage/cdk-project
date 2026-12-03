@@ -44,13 +44,17 @@ class InstrumentsHandler(BaseCRUDHandler):
         if missing_fields:
             raise BadRequestError(f"Missing required fields: {', '.join(missing_fields)}")
 
+        category_id = body["category_id"]
+        if not self.manager.instrument_category_exists(category_id):
+            return Response.error(f"Instrument category {category_id} not found", HttpStatus.NOT_FOUND)
+
         brand_id = body["brand_id"]
         if not self.manager.instrument_brand_exists(brand_id):
             return Response.error(f"Instrument brand {brand_id} not found", HttpStatus.NOT_FOUND)
 
         instrument = Instrument(
             name=body["name"],
-            category_id=body["category_id"],
+            category_id=category_id,
             brand_id=brand_id,
             model=body["model"],
             price=body["price"],
@@ -82,13 +86,17 @@ class InstrumentsHandler(BaseCRUDHandler):
         if old_instrument is None:
             return Response.error(f"Instrument {instrument_id} not found", HttpStatus.NOT_FOUND)
 
+        category_id = body["category_id"] if "category_id" in body else old_instrument.category_id
+        if not self.manager.instrument_category_exists(category_id):
+            return Response.error(f"Instrument category {category_id} not found", HttpStatus.NOT_FOUND)
+
         brand_id = body["brand_id"] if "brand_id" in body else old_instrument.brand_id
         if not self.manager.instrument_brand_exists(brand_id):
             return Response.error(f"Instrument brand {brand_id} not found", HttpStatus.NOT_FOUND)
 
         instrument = Instrument(
             name=body["name"] if "name" in body else old_instrument.name,
-            category_id=body["category_id"] if "category_id" in body else old_instrument.category_id,
+            category_id=category_id,
             brand_id=brand_id,
             model=body["model"] if "model" in body else old_instrument.model,
             price=body["price"] if "price" in body else old_instrument.price,

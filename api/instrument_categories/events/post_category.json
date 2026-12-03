@@ -1,0 +1,12 @@
+{
+  "_lambda_id": "InstrumentCategoryFunction",
+  "httpMethod": "POST",
+  "path": "/api/website/1.0/instrument_categories",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "name": "string",
+    "description": "the ones you pull on"
+  }
+}

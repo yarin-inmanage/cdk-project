@@ -24,7 +24,7 @@ class InstrumentBrandsManager:
         values = []
         for key, value in filters.items():
             if key not in allowed_filters:
-                raise ValueError(f"Unsupported instrument filter: {key}")
+                raise ValueError(f"Unsupported brand filter: {key}")
             if value is not None:
                 conditions.append(f"{key} = %s")
                 values.append(value)

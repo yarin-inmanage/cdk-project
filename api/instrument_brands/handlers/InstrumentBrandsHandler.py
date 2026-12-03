@@ -9,12 +9,12 @@ class InstrumentBrandsHandler(BaseCRUDHandler):
 
     def read(self, event: dict):
         """GET instrument brands, optionally filtered by query-string fields."""
-        instrument_id = self.get_path_id(event)
-        if instrument_id is not None:
-            instrument = self.manager.get_instrument_brand(instrument_id)
-            if instrument is None:
-                return Response.error(f"Instrument brand {instrument_id} not found", HttpStatus.NOT_FOUND)
-            return Response.success(instrument.to_dict())
+        brand_id = self.get_path_id(event)
+        if brand_id is not None:
+            brand = self.manager.get_instrument_brand(brand_id)
+            if brand is None:
+                return Response.error(f"Instrument brand {brand_id} not found", HttpStatus.NOT_FOUND)
+            return Response.success(brand.to_dict())
 
         filters = event.get("queryStringParameters") or {}
         if not isinstance(filters, dict):

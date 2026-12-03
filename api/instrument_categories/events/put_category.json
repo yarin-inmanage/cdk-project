@@ -1,0 +1,11 @@
+{
+  "_lambda_id": "InstrumentCategoryFunction",
+  "httpMethod": "PUT",
+  "path": "/api/website/1.0/instrument_categories/{id}",
+  "headers": { "Content-Type": "application/json" },
+  "pathParameters": { "id": "1" },
+    "body": {
+        "name": "String",
+        "description": "the ones you dont pull on"
+    }
+}

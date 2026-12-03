@@ -50,6 +50,11 @@ class InstrumentsManager:
         query = "SELECT id FROM tb_instrument_brands WHERE id=%s"
         return self.db.fetch_one(query, (brand_id,)) is not None
 
+    def instrument_category_exists(self, category_id: int) -> bool:
+        """Returns whether the instrument category with the given id exists."""
+        query = "SELECT id FROM tb_instrument_categories WHERE id=%s"
+        return self.db.fetch_one(query, (category_id,)) is not None
+
 
     def create_instrument(self, instrument: Instrument) -> int:
         """Creates a new instrument and returns its id."""

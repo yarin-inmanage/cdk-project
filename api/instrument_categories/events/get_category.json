@@ -1,0 +1,7 @@
+{
+  "_lambda_id": "InstrumentCategoryFunction",
+  "httpMethod": "GET",
+  "path": "/api/website/1.0/instrument_categories/{id}",
+  "headers": { "Content-Type": "application/json" },
+  "pathParameters": { "id": "1" }
+}
